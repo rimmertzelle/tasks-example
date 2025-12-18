@@ -1,6 +1,15 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma.ts'
 
+type Task = {
+  id: number;
+  title: string;
+  description: string;
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 /**
  * Interface for the response object
  */
@@ -10,7 +19,7 @@ interface GenericResponse {
     title: string
     url: string
   },
-  data: string[]
+  data: Task[]
 }
 
 /**
@@ -20,13 +29,16 @@ interface GenericResponse {
  * @returns {Promise<void>}
  */
 export async function getTasks(req: Request, res: Response): Promise<void> {
-  console.log('GET /api/v1/appointments called');
+  console.log('GET /api/v1/tasks called');
+
+  const tasks = await prisma.task.findMany();
+
   res.status(200).json({
     meta: {
-      count: 0,
+      count: tasks.length,
       title: 'List of all tasks',
       url: req.originalUrl
     },
-    data: []
+    data: tasks
   } as GenericResponse);
 }

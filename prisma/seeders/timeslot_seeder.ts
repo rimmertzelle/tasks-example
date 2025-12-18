@@ -1,85 +1,32 @@
 import { prisma } from '../../src/lib/prisma.ts';
 
-interface Task {
-  id?: number;
-  title: string;
-  description: string;
-  timeslot: string;
-  status: string;
-}
+const BASE_DAY = new Date('2024-06-15T00:00:00.000Z');
+const TOTAL_SLOTS = 24;
+const SLOT_DURATION_MINUTES = 30;
+const START_HOUR = 8;
 
-const tasks = [
-  {
-    title: 'Plein vegen',
-    description: 'Veeg alle bladeren en zwerfvuil van het plein.',
-    timeslot: '08:00-08:30',
-    status: 'Nog niet gestart'
-  },
-  {
-    title: 'Stoelen stapelen',
-    description: 'Zet alle losse stoelen in stapels van vijf langs de muur.',
-    timeslot: '08:30-09:00',
-    status: 'Nog niet gestart'
-  },
-  {
-    title: 'Speeltoestellen controleren',
-    description: 'Controleer schroeven en veiligheidsmatten bij de speeltoestellen.',
-    timeslot: '09:00-09:30',
-    status: 'In uitvoering'
-  },
-  {
-    title: 'EHBO-koffer aanvullen',
-    description: 'Controleer verband, pleisters en ontsmettingsmiddel en vul aan.',
-    timeslot: '09:30-10:00',
-    status: 'Nog niet gestart'
-  },
-  {
-    title: 'Fietsenstalling opruimen',
-    description: 'Verwijder achtergelaten fietsen en maak de looppaden vrij.',
-    timeslot: '10:00-10:30',
-    status: 'Nog niet gestart'
-  },
-  {
-    title: 'Waterpunten schoonmaken',
-    description: 'Reinig de kranen en controleer of de filters vervangen moeten worden.',
-    timeslot: '10:30-11:00',
-    status: 'Nog niet gestart'
-  },
-  {
-    title: 'Decoraties ophangen',
-    description: 'Bevestig vlaggenlijnen en posters bij de entree.',
-    timeslot: '11:00-11:30',
-    status: 'Nog niet gestart'
-  },
-  {
-    title: 'Schminktafel voorbereiden',
-    description: 'Zet spiegels neer, reinig penselen en leg kleuren klaar.',
-    timeslot: '11:30-12:00',
-    status: 'Nog niet gestart'
-  },
-  {
-    title: 'Lunchpakketten verdelen',
-    description: 'Pak per team de lunchzakjes en breng ze naar de vergaderruimte.',
-    timeslot: '12:00-12:30',
-    status: 'Nog niet gestart'
-  },
-  {
-    title: 'Afval scheiden en afvoeren',
-    description: 'Leeg prullenbakken, scheid plastic en papier en zet containers bij de laadplaats.',
-    timeslot: '15:00-15:30',
-    status: 'Afgerond'
-  }
-]
+const buildSlots = () => {
+  return Array.from({ length: TOTAL_SLOTS }, (_, index) => {
+    const start = new Date(BASE_DAY);
+    start.setUTCHours(START_HOUR + Math.floor(index / 2), (index % 2) * SLOT_DURATION_MINUTES, 0, 0);
 
-export async function seedTasks(): Promise<number> {
-  const existingCount = await prisma.task.count();
+    const end = new Date(start);
+    end.setUTCMinutes(end.getUTCMinutes() + SLOT_DURATION_MINUTES);
 
-  if (existingCount > 0) {
-    await prisma.task.deleteMany();
-  }
+    return {
+      slot_index: index,
+      startTime: start,
+      endTime: end,
+    };
+  });
+};
 
-  const createMany = await prisma.task.createMany({
-    data: tasks as Task[],
+export async function seedTimeSlots(): Promise<number> {
+  await prisma.timeSlot.deleteMany();
+
+  const slots = buildSlots();
+  const createMany = await prisma.timeSlot.createMany({
+    data: slots,
   });
   return createMany.count;
 }
